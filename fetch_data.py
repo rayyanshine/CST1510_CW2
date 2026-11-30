@@ -9,19 +9,26 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-# ---- Settings: the only part you change for your own data ----------------
+# ---- Settings: the only part you change for your own data ------------------
 
-URL = "https://disease.sh/v3/covid-19/countries"
-PARAMS = {}
-RECORDS_KEY = None                # the key that holds the list of records (None if the reply is already a list)
+URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"
+PARAMS = {"format": "geojson", "minmagnitude": 2.5, "limit": 500, "orderby": "time"}
+RECORDS_KEY = "features"          # the key that holds the list of records (None if the reply is already a list)
 
-RENAME = {}                       # ugly column name -> short column name
-KEEP = ["country", "continent", "cases", "deaths", "recovered", "tests", "population", "active"]
-MUST_HAVE = ["cases", "continent"]
+RENAME = {                        # ugly column name -> short column name
+    "properties_mag": "mag",
+    "properties_place": "place",
+    "properties_time": "time",
+    "properties_magType": "mag_type",
+    "properties_sig": "significance",
+    "properties_tsunami": "tsunami",
+}
+KEEP = ["time", "place", "mag", "mag_type", "depth_km", "significance", "tsunami"]   # the columns you want
+MUST_HAVE = ["mag"]               # drop any row that is empty in these columns
 
 RAW_FILE = Path(__file__).parent / "DATA" / "raw.csv"
 
-# ---- The functions ----------------------------------------------------------
+# ---- The functions ------------------------------------------------------------
 
 
 def get_data(url, params):
@@ -44,7 +51,11 @@ def make_table(data, records_key):
 def tidy_data(df):
     """Rename, keep and clean the columns."""
     df = df.rename(columns=RENAME)
-    # Extra cleaning for your own data can go here (the earthquake example in Step 5 shows two lines).
+
+    # Earthquakes only: the coordinates arrive as a list [longitude, latitude, depth]
+    df["depth_km"] = df["geometry_coordinates"].apply(lambda coords: coords[2])
+    df["time"] = pd.to_datetime(df["time"], unit="ms").dt.strftime("%Y-%m-%d %H:%M:%S")
+
     df = df[KEEP]
     df = df.dropna(subset=MUST_HAVE)
     return df
