@@ -8,3 +8,7 @@ DATA/app.db
 DATA/users.txt
 .streamlit/secrets.toml
 practice/
+# course material (kept locally, not pushed)
+Week*/
+Week*.zip
+.vscode/
