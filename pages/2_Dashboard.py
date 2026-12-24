@@ -1,4 +1,3 @@
-# which place has the highest average mag?
 import streamlit as st
 
 from app_model.db import connect_database
