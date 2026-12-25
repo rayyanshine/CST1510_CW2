@@ -13,7 +13,7 @@ python load_data.py
 streamlit run main.py
 ```
 
-To use the Ask AI page, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and put your key in it (never upload that file). Run the tests with `python -m pytest`.
+To use the Ask AI page, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and put your key in it (never upload that file). To run the tests, install pytest with `python -m pip install pytest`, then run `python -m pytest`.
 
 ## What is in it
 

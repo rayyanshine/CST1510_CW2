@@ -1,4 +1,5 @@
 import pandas as pd
+from streamlit.testing.v1 import AppTest
 
 from app_model.ai import ask_ai, build_data_summary
 from app_model.db import connect_database
@@ -111,3 +112,30 @@ def test_ask_ai_sends_earlier_messages_too():
     history = [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}]
     ask_ai("and now?", pd.DataFrame({"x": [1]}), history=history, client=client)
     assert history[0] in client.sent and history[1] in client.sent
+
+
+def run_main(tmp_path, monkeypatch):
+    path = tmp_path / "test.db"
+    monkeypatch.setattr("app_model.db.connect_database", lambda: connect_database(path))
+    app = AppTest.from_file("../main.py", default_timeout=30).run()
+    assert not app.exception
+    return connect_database(path)
+
+
+def test_main_loads_the_csv_into_a_new_database(tmp_path, monkeypatch):
+    conn = run_main(tmp_path, monkeypatch)
+    assert count_records(conn) == len(pd.read_csv("DATA/raw.csv"))
+
+
+def test_main_loads_the_csv_when_records_is_empty(tmp_path, monkeypatch):
+    conn = make_records(tmp_path)
+    conn.execute("DELETE FROM records")
+    conn.commit()
+    conn = run_main(tmp_path, monkeypatch)
+    assert count_records(conn) == len(pd.read_csv("DATA/raw.csv"))
+
+
+def test_main_keeps_existing_records(tmp_path, monkeypatch):
+    make_records(tmp_path)
+    conn = run_main(tmp_path, monkeypatch)
+    assert count_records(conn) == 2
